@@ -31,7 +31,7 @@ except Exception as e:
     st.stop()
 
 n = len(raw)
-segments = {k: profiles(raw, m.labels_) for k, m in models.items()}
+segments = {k: profiles(raw, scaled, k, m.labels_) for k, m in models.items()}
 ss = st.session_state
 ss.setdefault("page", "ringkasan")
 ss.setdefault("algorithm", "dbscan")
@@ -207,7 +207,7 @@ dalam pound sterling setelah penyaringan. CustomerID hanya dipakai untuk identif
 def overview():
     scores = (common_scores(scaled, {k: m.labels_ for k, m in models.items()}) if ss.same
               else {k: meta["scores"] for k, meta in info.items()})
-    subtitle = ("Jelajahi pola belanja pelanggan berdasarkan Recency, Frequency, dan Monetary." if not ss.same else
+    subtitle = ("Bandingkan segmentasi RFM dari DBSCAN, K-Means, dan Agglomerative." if not ss.same else
                 f"Skor memakai sampel yang sama · {num(scores['dbscan']['n'])} pelanggan tanpa noise DBSCAN.")
     heading("Segmentasi Pelanggan", subtitle)
     kpis(scores)
@@ -236,7 +236,7 @@ def detail():
            <th>Proporsi</th><th>Recency (hari)</th><th>Frequency (kali)</th><th>Monetary</th></tr></thead>
            <tbody>{rows}</tbody></table></div>""")
         st.html(f'<div class="hint">{icon("info",16)} Semakin kecil Recency, semakin dekat waktu belanja terakhir dengan tanggal acuan. '
-                'Nama segmen selalu mengacu pada median.</div>')
+                'Pilihan statistik hanya mengubah angka di tabel.</div>')
     st.html('<h3 class="section">Strategi per segmen</h3>')
     cards = ""
     for label, seg in segments[key].items():
@@ -247,11 +247,15 @@ def detail():
           <div class="action">{icon("bulb",19)}<span>{seg['action']}</span></div></article>"""
     st.html(f'<div class="strategies">{cards}</div>')
     with st.expander("Bagaimana nama segmen ditentukan?"):
-        st.write("Nama segmen adalah interpretasi berdasarkan median RFM cluster relatif terhadap seluruh pelanggan. "
-                 "ID cluster berlaku lokal pada masing-masing model. Noise (−1) menunjukkan pola di luar kepadatan "
-                 "utama dan perlu diperiksa sebelum ditafsirkan sebagai VIP atau grosir.")
-        st.write("Misalnya, pelanggan unggulan memiliki median recency ≤ median populasi, frequency > median, "
-                 "dan monetary ≥ kuartil ketiga. Rincian aturan lain ada di describe_segment() pada segmentation.py.")
+        if key == "dbscan":
+            st.write("Nama segmen DBSCAN mengikuti median RFM tiap cluster dibandingkan dengan seluruh pelanggan. "
+                     "Noise (−1) menunjukkan pola di luar kepadatan utama. Periksa riwayat belanja sebelum "
+                     "menyimpulkan pelanggan tersebut VIP atau grosir.")
+        else:
+            st.write("Sesuai notebook, cluster dengan rata-rata Monetary tertinggi setelah log1p dan "
+                     "standardisasi diberi nama ‘Aktif / nilai tinggi’. Cluster lainnya diberi nama "
+                     "‘Kurang aktif / nilai rendah’. Tabel menampilkan RFM dalam satuan asli.")
+        st.write("Nomor cluster hanya berlaku di dalam masing-masing model.")
 
 
 def preset(values):
@@ -261,7 +265,7 @@ def preset(values):
 
 
 def simulator():
-    heading("Simulasi Pelanggan", "Masukkan profil belanja untuk melihat hasil dari model yang tersedia.")
+    heading("Simulasi Pelanggan", "Masukkan satu profil belanja untuk membandingkan hasil ketiga algoritma.")
     with st.container(border=True, key="formbox"):
         with st.container(key="examples", horizontal=True, vertical_alignment="center"):
             st.html("<h3>Data pelanggan</h3>")

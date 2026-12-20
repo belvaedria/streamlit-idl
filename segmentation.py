@@ -146,12 +146,22 @@ def describe_segment(label, median, raw):
     return ("Pembeli berkala", "Uji paket produk dan voucher dengan minimum belanja agar pelanggan lebih sering kembali.")
 
 
-def profiles(raw, labels):
+def profiles(raw, scaled, key, labels):
+    """Gunakan aturan nama dari notebook, dengan statistik dalam satuan asli."""
+    if key != "dbscan":
+        active = scaled["Monetary_Scaled"].groupby(labels).mean().idxmax()
     segments = {}
     for label in sorted(np.unique(labels), key=lambda x: (x == -1, x)):
         sub = raw.loc[labels == label]
         median = sub.median()
-        name, action = describe_segment(label, median, raw)
+        if key == "dbscan":
+            name, action = describe_segment(label, median, raw)
+        elif label == active:
+            name = "Aktif / nilai tinggi"
+            action = "Tawarkan poin loyalitas dan akses awal ke produk baru untuk mempertahankan pelanggan."
+        else:
+            name = "Kurang aktif / nilai rendah"
+            action = "Kirim voucher kembali belanja dan ukur jumlah pelanggan yang kembali dalam 30 hari."
         segments[int(label)] = dict(name=name, action=action, n=len(sub),
                                     median=median, mean=sub.mean())
     return segments
