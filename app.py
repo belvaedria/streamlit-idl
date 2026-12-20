@@ -3,7 +3,8 @@ import numpy as np
 
 import streamlit as st
 from segmentation import (ROOT, MODELS, DATA, FEATURES, NAMES, START, END, REFERENCE,
-                          load_assets, evaluate, profiles, simulate)
+                          load_assets, evaluate, simulate)
+from segment_profiles import profiles
 from visual import (LOGO, icon, num, pct, cluster, dot, metric, ring, scatter)
 
 st.set_page_config(page_title="Ritel · Segmentasi pelanggan", page_icon="📊", layout="wide")

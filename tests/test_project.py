@@ -3,7 +3,8 @@ import unittest
 import numpy as np
 import pandas as pd
 from streamlit.testing.v1 import AppTest
-from segmentation import ROOT, evaluate, load_assets, simulate, profiles
+from segmentation import ROOT, evaluate, load_assets, simulate
+from segment_profiles import profiles
 
 
 class ProjectTests(unittest.TestCase):
