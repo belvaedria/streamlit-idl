@@ -1,9 +1,11 @@
 """Streamlit • Segmentasi pelanggan Online Retail."""
-import numpy as np
+from functools import partial
 
+import numpy as np
 import streamlit as st
 from segmentation import (ROOT, MODELS, DATA, FEATURES, NAMES, START, END, REFERENCE,
                           load_assets, evaluate, simulate)
+from excel_export import XLSX_MIME, build_excel
 from segment_profiles import profiles
 from visual import (LOGO, icon, num, pct, cluster, dot, metric, ring, scatter)
 
@@ -146,16 +148,6 @@ def plot_section():
             st.html(ring(segments[k], n, NAMES[k]))
 
 
-def download_results():
-    output = raw.copy()
-    for k, m in models.items():
-        output[NAMES[k]] = m.labels_
-        output["Segmen "+NAMES[k]] = [segments[k][v]["name"] for v in m.labels_]
-        output["Status "+NAMES[k]] = info[k]["status"]
-    st.download_button("Unduh CSV", output.to_csv(float_format="%.2f").encode("utf-8-sig"),
-                       "segmen_pelanggan.csv", "text/csv", icon=":material/download:", on_click="ignore")
-
-
 def comparison(scores):
     with st.container(border=True, key="comparison"):
         with st.container(horizontal=True, vertical_alignment="center", key="tablebar"):
@@ -164,7 +156,13 @@ def comparison(scores):
                 ss.commonWidget = ss.same
                 st.toggle("Sampel sama", key="commonWidget", on_change=keep, args=("commonWidget", "same"),
                           help="Hitung skor pada pelanggan yang mendapat cluster di semua model aktif.")
-            download_results()
+            st.download_button(
+                "Unduh Excel",
+                data=partial(build_excel, raw, models, segments, info, scores, ss.same),
+                file_name="segmen_pelanggan.xlsx", mime=XLSX_MIME,
+                icon=":material/download:", on_click="ignore",
+                help="Unduh data pelanggan dan perbandingan algoritma dalam satu file Excel.",
+            )
         rows = ""
         for key, title in NAMES.items():
             if key not in models:

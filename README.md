@@ -1,6 +1,9 @@
 # Segmentasi pelanggan Online Retail
 
-Dashboard Streamlit untuk membandingkan DBSCAN, K-Means, dan Agglomerative (HAC) pada 4.334 pelanggan. Pilih algoritma di Ringkasan atau Profil Segmen. Simulasi menampilkan hasil ketiganya sekaligus. Tombol **Unduh CSV** menyimpan fitur RFM, label, dan nama segmen tiap pelanggan dari ketiga model.
+Dashboard Streamlit untuk membandingkan DBSCAN, K-Means, dan Agglomerative (HAC) pada 4.334 pelanggan. Pilih algoritma di Ringkasan atau Profil Segmen. Simulasi menampilkan hasil ketiganya sekaligus. Tombol **Unduh Excel** menghasilkan `segmen_pelanggan.xlsx` dengan dua lembar.
+
+- **Pelanggan** memuat RFM, label, nama segmen, dan status model untuk semua pelanggan. Gunakan filter di judul kolom untuk mencari segmen tertentu.
+- **Perbandingan** memuat skor sesuai pengaturan **Sampel sama** saat file diunduh. Pilihan ini tidak mengubah isi lembar Pelanggan.
 
 ## Menjalankan aplikasi
 

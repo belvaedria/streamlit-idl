@@ -1,7 +1,10 @@
 import unittest
+from io import BytesIO
 
 import numpy as np
 import pandas as pd
+from openpyxl import load_workbook
+from excel_export import build_excel
 from streamlit.testing.v1 import AppTest
 from segmentation import ROOT, evaluate, load_assets, simulate
 from segment_profiles import profiles
@@ -72,9 +75,32 @@ class ProjectTests(unittest.TestCase):
         self.assertEqual((m.eps, m.min_samples), (.35, 6))
         np.testing.assert_allclose(m.components_, self.scaled.values[m.core_sample_indices_])
 
+    def test_excel_download(self):
+        segments = {k: profiles(self.raw, self.scaled, k, m.labels_) for k, m in self.models.items()}
+        scores = {k: meta["scores"] for k, meta in self.meta.items()}
+        data = build_excel(self.raw, self.models, segments, self.meta, scores, False)
+        book = load_workbook(BytesIO(data))
+        customers, comparison = book["Pelanggan"], book["Perbandingan"]
+        self.assertEqual(customers.max_row, len(self.raw) + 1)
+        self.assertEqual(customers.freeze_panes, "B2")
+        self.assertEqual(customers.tables["SegmenPelanggan"].autoFilter.ref, customers.dimensions)
+        self.assertIn("£", customers["D2"].number_format)
+        for i, row in enumerate(customers.iter_rows(min_row=2, values_only=True)):
+            self.assertEqual(row[0], self.raw.index[i])
+            self.assertAlmostEqual(row[3], self.raw.Monetary.iat[i], places=2)
+            for j, (key, model) in enumerate(self.models.items()):
+                label = model.labels_[i]
+                self.assertEqual(row[4 + 3*j], label)
+                self.assertEqual(row[5 + 3*j], segments[key][label]["name"])
+        self.assertEqual(comparison["D5"].value, 171)
+        self.assertEqual(comparison["E6"].value, len(self.raw))
+        self.assertAlmostEqual(comparison["F6"].value, scores["kmeans"]["silhouette"])
+        book.close()
+
     def test_pages(self):
         app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=25).run()
         self.assertFalse(app.exception or app.error)
+        self.assertEqual(app.get("download_button")[0].label, "Unduh Excel")
         self.assertEqual(app.selectbox(key="modelPlot").options, ["DBSCAN", "K-Means", "Agglomerative"])
         app.selectbox(key="modelPlot").select("kmeans").run()
         self.assertEqual(app.session_state["algorithm"], "kmeans")
